@@ -1,6 +1,7 @@
 <?php
 
 use Kalimulhaq\Rememberry\Support\AuthKeyScope;
+use Kalimulhaq\Rememberry\Support\DefaultResponseProfile;
 
 return [
     /*
@@ -106,5 +107,43 @@ return [
      */
     'namespaces' => [
         // 'stats.customers' => ['fresh' => 60, 'stale' => 60],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Route Response Cache
+    |--------------------------------------------------------------------------
+    |
+    | Used by the `rememberry.cache` route middleware. The kill switch above also
+    | turns it off. A route sets its own window, for example 'rememberry.cache:300'.
+    |
+    | `profile`: a class that implements Kalimulhaq\Rememberry\Contracts\ResponseProfile.
+    |   It decides which requests and which responses are cached.
+    | `namespace`: the namespace of the entries. `php artisan rememberry:clear`
+    |   starts new entries for it.
+    | `fresh`: seconds a response is served as is. Null uses the default `fresh` above.
+    |   A route can set its own. There is no stale window for a route.
+    | `headers`: the response headers that are kept. Others are dropped.
+    | `vary`: request headers that make a different entry, for example 'Accept-Language'.
+    |   Whether the request asks for JSON always makes a different entry.
+    | `max_bytes`: a larger body is returned but not stored. 0 turns the limit off.
+    | `hit_header`: a response header that says `hit` or `miss`, for debugging.
+    |   Null adds nothing.
+    |
+     */
+    'responses' => [
+        'profile' => DefaultResponseProfile::class,
+
+        'namespace' => 'responses',
+
+        'fresh' => null,
+
+        'headers' => ['content-type', 'content-language', 'etag', 'last-modified', 'cache-control'],
+
+        'vary' => [],
+
+        'max_bytes' => 1048576,
+
+        'hit_header' => null,
     ],
 ];
