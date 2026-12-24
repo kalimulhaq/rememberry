@@ -2,7 +2,7 @@
 
 All notable changes to `rememberry` will be documented in this file.
 
-## [Unreleased]
+## [1.1.0] — 2026-12-24
 
 ### Added
 - A route response cache. The `rememberry.cache` middleware remembers the whole response of a `GET` or `HEAD` route, with `rememberry.cache:300,reports,shared` to set the fresh seconds, the namespace and one shared entry. `CacheResponse::using()` builds the same string (#1).
