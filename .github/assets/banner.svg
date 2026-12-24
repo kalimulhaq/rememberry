@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1430"/><stop offset="1" stop-color="#16285a"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#ffffff" opacity="0.07"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="500" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="500" rx="24" fill="url(#dots)"/>
+
+  <!-- top row: name and tagline, install command -->
+  <g transform="translate(64 96)">
+    <rect x="0" y="-46" width="56" height="56" rx="12" fill="#ffc72c"/>
+    <path d="M28 -32 A14 14 0 1 0 42 -18" fill="none" stroke="#0a1430" stroke-width="5" stroke-linecap="round"/>
+    <path d="M32 -39 l-6 7 7 5" fill="none" stroke="#0a1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="76" y="0" font-size="54" font-weight="800" fill="#ffffff" letter-spacing="-1">Rememberry</text>
+  </g>
+  <text x="64" y="140" font-size="22" fill="#c3cde6">Remember expensive results. Fresh and stale windows, one computation, no cache tags.</text>
+  <g transform="translate(796 52)">
+    <rect width="420" height="52" rx="26" fill="#1d3170" stroke="#2f4a96"/>
+    <text x="22" y="32" font-size="15.5" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"><tspan fill="#8fa0c8">$ </tspan>composer require kalimulhaq/rememberry</text>
+  </g>
+
+  <!-- 1. the call -->
+  <g transform="translate(64 176)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+    <rect width="340" height="296" rx="14" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14"/>
+    <text x="18" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#8fa0c8">The call</text>
+    <g fill="#c3cde6">
+      <text x="18" y="76"><tspan fill="#ffffff">Rememberry</tspan>::<tspan fill="#ffc72c">remember</tspan>(</text>
+      <text x="34.9" y="102"><tspan fill="#9be3b8">'stats.customers'</tspan>,</text>
+      <text x="34.9" y="128">[<tspan fill="#9be3b8">'status'</tspan> =&gt; <tspan fill="#9be3b8">'active'</tspan>],</text>
+      <text x="34.9" y="154"><tspan fill="#ffc72c">fn</tspan> () =&gt; <tspan fill="#ffffff">$this</tspan>-&gt;<tspan fill="#ffc72c">stats</tspan>(),</text>
+      <text x="18" y="180">);</text>
+    </g>
+    <text x="18" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#8fa0c8">Any method, query or endpoint.</text>
+  </g>
+
+  <!-- arrow 1 -->
+  <g transform="translate(410 324)">
+    <circle cx="20" cy="0" r="20" fill="#ffc72c"/>
+    <path d="M10 0 h18 m-7 -7 7 7 -7 7" fill="none" stroke="#0a1430" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 2. the windows -->
+  <g transform="translate(456 176)" font-size="14">
+    <rect width="320" height="296" rx="14" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14"/>
+    <text x="18" y="28" fill="#8fa0c8">The windows</text>
+    <rect x="18" y="56" width="132" height="14" rx="7" fill="#9be3b8"/>
+    <text x="18" y="92" fill="#ffffff" font-weight="600">Fresh</text>
+    <text x="64" y="92" fill="#c3cde6">served as is</text>
+    <rect x="18" y="116" width="132" height="14" rx="7" fill="#ffc72c"/>
+    <text x="18" y="152" fill="#ffffff" font-weight="600">Stale</text>
+    <text x="62" y="152" fill="#c3cde6">served, one refresh runs</text>
+    <rect x="18" y="176" width="132" height="14" rx="7" fill="#ffffff" fill-opacity="0.22"/>
+    <text x="18" y="212" fill="#ffffff" font-weight="600">Gone</text>
+    <text x="62" y="212" fill="#c3cde6">computed again</text>
+    <text x="18" y="268" fill="#8fa0c8">A cold key is computed once.</text>
+  </g>
+
+  <!-- arrow 2 -->
+  <g transform="translate(782 324)">
+    <circle cx="20" cy="0" r="20" fill="#ffc72c"/>
+    <path d="M10 0 h18 m-7 -7 7 7 -7 7" fill="none" stroke="#0a1430" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 3. the key -->
+  <g transform="translate(828 176)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+    <rect width="388" height="296" rx="14" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14"/>
+    <text x="18" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#8fa0c8">The key it stores under</text>
+    <g fill="#c3cde6">
+      <text x="18" y="70"><tspan fill="#ffc72c">rememberry</tspan></text>
+      <text x="18" y="100">:<tspan fill="#9be3b8">stats.customers</tspan></text>
+      <text x="18" y="130">:<tspan fill="#9fc3ff">v8Kd2fQ1xZ</tspan>   <tspan fill="#8fa0c8">bump() changes it</tspan></text>
+      <text x="18" y="160">:<tspan fill="#9fc3ff">u12</tspan>          <tspan fill="#8fa0c8">who is asking</tspan></text>
+      <text x="18" y="190">:<tspan fill="#9fc3ff">9f2c1ab4…</tspan>    <tspan fill="#8fa0c8">hash of the parts</tspan></text>
+    </g>
+    <text x="18" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#8fa0c8">No tags. Works on file and database stores.</text>
+  </g>
+</svg>
