@@ -11,6 +11,7 @@ All notable changes to `rememberry` will be documented in this file.
 - A `ResponseProfile` contract with a `DefaultResponseProfile` that refuses what is unsafe to share: any request that is not a real `GET` or `HEAD`, a request with a body, an `Authorization` header with no user, a non-2xx response, a cookie, a streamed or file response, `no-store` or an explicit `private`, a body that holds the session CSRF token, and a body over `responses.max_bytes`.
 - `php artisan rememberry:clear {namespace?}` starts new entries for a namespace.
 - A `responses` block in `config/rememberry.php`: `profile`, `namespace`, `fresh`, `headers`, `vary`, `max_bytes` and `hit_header`.
+- A hit keeps the content, caching and security headers of the live response by default (`Cache-Control`, `Content-Disposition`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and more), so a cached page is protected like the first one.
 
 ### Changed
 - `composer.json` requires `illuminate/console`, `illuminate/http` and `illuminate/routing`. A Laravel app already has them.

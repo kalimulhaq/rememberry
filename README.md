@@ -121,8 +121,13 @@ return [
         // Seconds a response is served as is. null uses the default `fresh` above.
         'fresh' => null,
 
-        // The response headers that are kept. Others are dropped.
-        'headers' => ['content-type', 'content-language', 'etag', 'last-modified', 'cache-control'],
+        // The response headers that are kept on a hit. Others are dropped.
+        // A list you set replaces this one, so keep the security headers your routes rely on.
+        'headers' => [
+            'content-type', 'content-language', 'etag', 'last-modified', 'cache-control',
+            'content-disposition', 'content-security-policy', 'content-security-policy-report-only',
+            'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy',
+        ],
 
         // Request headers that make a different entry, for example 'Accept-Language'.
         'vary' => [],
@@ -264,7 +269,7 @@ A response is stored only when:
 - its body does not hold the CSRF token of the visitor's session, so a page with `@csrf` is never shared,
 - its body is not larger than `responses.max_bytes`.
 
-Everything else runs the controller as usual and reaches the client unchanged. A hit is rebuilt from the stored status, body and the headers in `responses.headers`. Other headers, such as `X-Request-Id`, are not sent on a hit.
+Everything else runs the controller as usual and reaches the client unchanged. A hit is rebuilt from the stored status, body and the headers in `responses.headers`. Other headers, such as `X-Request-Id`, are not sent on a hit. The default list keeps the content, caching and security headers (`Content-Security-Policy`, `X-Frame-Options`, `Content-Disposition` and similar), so a hit is protected like the live response. If you set your own `responses.headers`, it replaces the list: keep the security headers your routes rely on. A per-request CSP nonce is stored with its page, so every visitor would get the same nonce: put `rememberry.nocache` on a route that uses one.
 
 To change these rules, write a class that implements `Kalimulhaq\Rememberry\Contracts\ResponseProfile` and set it as `responses.profile`:
 

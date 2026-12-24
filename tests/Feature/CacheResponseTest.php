@@ -56,6 +56,14 @@ class CacheResponseTest extends TestCase
         $router->get('/override', fn () => response('run '.$this->ran('override').' x='.request()->input('x')))
             ->middleware('rememberry.cache');
 
+        $router->get('/secure', fn () => response('run '.$this->ran('secure'), 200, [
+            'Content-Security-Policy' => "default-src 'self'",
+            'X-Frame-Options' => 'DENY',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+            'Content-Disposition' => 'attachment; filename="report.html"',
+        ]))->middleware('rememberry.cache');
+
         $router->get('/json', fn () => new JsonResponse(['run' => $this->ran('json')]))->middleware('rememberry.cache');
 
         $router->get('/whoami', fn () => response('user '.auth()->id().' run '.$this->ran('whoami')))
@@ -136,6 +144,24 @@ class CacheResponseTest extends TestCase
         $this->assertSame(1, $this->runs['public']);
         $this->assertSame($miss->headers->get('Cache-Control'), $hit->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=60', (string) $hit->headers->get('Cache-Control'));
+    }
+
+    public function test_the_security_headers_of_the_app_are_kept_on_a_hit(): void
+    {
+        $miss = $this->get('/secure');
+        $hit = $this->get('/secure');
+
+        $this->assertSame(1, $this->runs['secure']);
+
+        foreach (['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Content-Disposition'] as $name) {
+            $this->assertNotNull($miss->headers->get($name), "{$name} is on the live response");
+            $this->assertSame($miss->headers->get($name), $hit->headers->get($name), "{$name} is on the hit");
+        }
+    }
+
+    public function test_the_config_default_of_the_kept_headers_matches_the_middleware_default(): void
+    {
+        $this->assertSame(CacheResponse::HEADERS, config('rememberry.responses.headers'));
     }
 
     public function test_a_header_outside_the_whitelist_is_dropped_on_a_hit(): void

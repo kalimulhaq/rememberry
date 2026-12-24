@@ -40,7 +40,20 @@ class CacheResponse
      *
      * @var array<int, string>
      */
-    public const HEADERS = ['content-type', 'content-language', 'etag', 'last-modified', 'cache-control'];
+    public const HEADERS = [
+        'content-type',
+        'content-language',
+        'etag',
+        'last-modified',
+        'cache-control',
+        'content-disposition',
+        'content-security-policy',
+        'content-security-policy-report-only',
+        'x-content-type-options',
+        'x-frame-options',
+        'referrer-policy',
+        'permissions-policy',
+    ];
 
     public function __construct(
         protected Rememberry $rememberry,
