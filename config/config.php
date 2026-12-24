@@ -161,4 +161,38 @@ return [
 
         'hit_header' => null,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Model Query Cache
+    |--------------------------------------------------------------------------
+    |
+    | Used by models that use the `Rememberable` or `RememberableByDemand` trait. The kill
+    | switch above also turns it off. Nothing is cached for a model without a trait.
+    |
+    | `fresh`: seconds a query result is served. A query can set its own, for example
+    |   `->cached(300)`, and an entry for the `queries` namespace in `namespaces` above
+    |   overrides it for every query. There is no stale window for a query.
+    | `max_rows`: a query that returns more rows is run, but its rows are not stored (a small
+    |   marker is). 0 turns the limit off.
+    | `exclude`: table names, written as in a query and without the table prefix, whose reads
+    |   are never cached. Use it for tables that are written very often.
+    | `watch_writes`: when true, every write made through Laravel starts new entries for the
+    |   tables it changed, after the transaction commits. Set it to false only when you start
+    |   new entries yourself with `Rememberry::bumpTable()`.
+    |
+    | A write made outside Laravel, by a trigger or by a cascading delete is not seen. The
+    | `fresh` time is how long such a change can stay hidden, and `bumpTable()` or
+    | `php artisan rememberry:clear queries` ends it at once.
+    |
+     */
+    'queries' => [
+        'fresh' => 60,
+
+        'max_rows' => 1000,
+
+        'exclude' => [],
+
+        'watch_writes' => true,
+    ],
 ];

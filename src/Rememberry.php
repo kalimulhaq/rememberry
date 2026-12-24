@@ -9,8 +9,10 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\Connection;
 use Kalimulhaq\Rememberry\Contracts\KeyScope;
 use Kalimulhaq\Rememberry\Support\KeyBuilder;
+use Kalimulhaq\Rememberry\Support\QueryNamespaces;
 use Kalimulhaq\Rememberry\Support\VersionStore;
 
 /**
@@ -95,6 +97,34 @@ class Rememberry
     public function bump(string $namespace): void
     {
         $this->versions($this->repository())->bump($namespace);
+    }
+
+    /**
+     * The current version token of a namespace. It changes every time the namespace is bumped, so a
+     * key that holds it stops matching.
+     */
+    public function version(string $namespace): string
+    {
+        return $this->versions($this->repository())->get($namespace);
+    }
+
+    /**
+     * Start new entries for the cached queries that read one table, for a change the package
+     * cannot see: a write made by another application, a trigger, or a cascading delete.
+     *
+     * @param  string  $table  The table name as written in a query, without the table prefix.
+     * @param  string|null  $connection  The connection name. Null uses the default connection.
+     */
+    public function bumpTable(string $table, ?string $connection = null): void
+    {
+        /** @var Connection $database */
+        $database = $this->container->make('db')->connection($connection);
+
+        $this->bump(QueryNamespaces::table(
+            (string) $database->getName(),
+            (string) $database->getDatabaseName(),
+            $database->getTablePrefix().$table,
+        ));
     }
 
     /**
