@@ -113,7 +113,7 @@ return [
 
 > **`cache_null`** (default `false`): a cache store treats `null` as "nothing cached", so by default a callback that returns `null` runs on every call. Set it to `true` to remember `null` as well. A single call can override the config with its `cacheNull` argument.
 
-> **`scope`**: the default adds the id of the authenticated user of the default guard. See [Who Is Asking](#who-is-asking) to add more, such as the company.
+> **`scope`**: the default adds the default guard and the id of its authenticated user. See [Who Is Asking](#who-is-asking) to add more, such as the company.
 
 > **`namespaces`**: the keys are flat strings, so `stats` and `stats.customers` are two separate entries and never clash.
 
@@ -231,7 +231,7 @@ Put every input that changes the result in `$parts`: filters, ids, dates, flags.
 
 ### Who Is Asking
 
-Every key holds a scope. The default scope adds the id of the authenticated user of the default guard, and a guest gets one shared guest entry. A `shared: true` call adds nothing.
+Every key holds a scope. The default scope adds the name of the default guard and the id of its authenticated user, so two guards with the same id (for example `web` and `portal`) never share an entry. A guest gets one shared guest entry on every guard. A `shared: true` call adds nothing.
 
 To add more, such as the company, write a class that implements `Kalimulhaq\Rememberry\Contracts\KeyScope` and set it as `scope` in the config. `parts()` receives the `shared` flag and returns short strings:
 

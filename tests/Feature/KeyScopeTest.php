@@ -62,6 +62,24 @@ class KeyScopeTest extends TestCase
         $this->assertSame(2, $calls);
     }
 
+    public function test_equal_ids_on_two_guards_do_not_share_an_entry(): void
+    {
+        config()->set('auth.guards.portal', ['driver' => 'session', 'provider' => 'users']);
+        $calls = 0;
+
+        $this->actingAs(new GenericUser(['id' => 1]), 'web');
+        $web = $this->remember($calls);
+        $this->actingAs(new GenericUser(['id' => 1]), 'portal');
+        $portal = $this->remember($calls);
+        $this->actingAs(new GenericUser(['id' => 1]), 'web');
+        $webAgain = $this->remember($calls);
+
+        $this->assertSame('value-1', $web);
+        $this->assertSame('value-2', $portal);
+        $this->assertSame('value-1', $webAgain);
+        $this->assertSame(2, $calls);
+    }
+
     public function test_guest_and_user_do_not_share_an_entry(): void
     {
         $calls = 0;

@@ -87,9 +87,9 @@ return [
     |
     | A class that implements Kalimulhaq\Rememberry\Contracts\KeyScope. It adds
     | the "who is asking" part to every key, so one caller never gets another
-    | caller's result. The default adds the id of the authenticated user of the
-    | default guard, and nothing for a call marked as shared. Bind your own class
-    | to add more, for example the company.
+    | caller's result. The default adds the default guard and the id of its
+    | authenticated user, and nothing for a call marked as shared. Bind your own
+    | class to add more, for example the company.
     |
      */
     'scope' => AuthKeyScope::class,
