@@ -2,7 +2,7 @@
 
 All notable changes to `rememberry` will be documented in this file.
 
-## [Unreleased]
+## [1.0.0] — 2026-12-24
 
 ### Added
 - `Rememberry::remember()`: remembers the result of a callback through `Cache::flexible`, with a fresh window and a stale window. Windows come from the call, the namespace entry in the config, or the defaults.
