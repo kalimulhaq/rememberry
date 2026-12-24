@@ -2,6 +2,21 @@
 
 All notable changes to `rememberry` will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- A model query cache. A model that uses the `Rememberable` trait has every read remembered, and one that uses `RememberableByDemand` has a query remembered when it calls `->cached()`. `->withoutCache()` runs a query on the database. `->cached(300)` sets the seconds and `->cached(shared: false)` keeps one entry per user (#4).
+- A write to a table starts new entries for every cached query that reads it. Rememberry listens to every executed statement, so model saves, `DB::table()` writes, raw statements, `upsert`, `insertUsing`, `truncate`, schema changes and text with several statements are all seen. Inside a transaction the new entries start after the commit, and a rollback changes nothing.
+- A query is tied to every table it reads: the `from` table, joins, `joinSub`, `selectSub`, `whereIn` with a query, `whereExists`, `whereHas`, `withCount`, `orderBy` with a query and unions.
+- A query runs on the database and stores nothing inside a transaction, with a lock, with `useWritePdo()`, in pretend mode, with a raw sub-select or raw table the builder did not make, with a random order, with a binary or date object binding, and for a table in `queries.exclude`. A result over `queries.max_rows` is returned and leaves a small marker, so later calls do not queue on the lock.
+- A read that fills the cache reads the primary of a read/write split. The key holds the connection name, the database, the host, the schema or `search_path`, and the primary of a split, so tenants on one connection name never share an entry.
+- `Rememberry::version($namespace)` returns the current version token of a namespace, and `Rememberry::bumpTable($table, $connection)` starts new entries for the cached queries that read one table. `php artisan rememberry:clear queries` starts new entries for every cached query.
+- A `queries` block in `config/rememberry.php`: `fresh`, `max_rows`, `exclude` and `watch_writes`. A `queries` entry in `namespaces` overrides `queries.fresh`.
+- A bump that fails after a write, for example when the cache store is down, is reported to the exception handler and never thrown, so the write still succeeds.
+
+### Changed
+- `composer.json` requires `illuminate/database`. A Laravel app already has it.
+
 ## [1.1.0] — 2026-12-24
 
 ### Added

@@ -3,6 +3,7 @@
 namespace Kalimulhaq\Rememberry;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Kalimulhaq\Rememberry\Console\ClearCommand;
@@ -12,6 +13,7 @@ use Kalimulhaq\Rememberry\Http\Middleware\CacheResponse;
 use Kalimulhaq\Rememberry\Http\Middleware\DoNotCacheResponse;
 use Kalimulhaq\Rememberry\Support\AuthKeyScope;
 use Kalimulhaq\Rememberry\Support\DefaultResponseProfile;
+use Kalimulhaq\Rememberry\Support\WriteWatcher;
 
 class RememberryServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,12 @@ class RememberryServiceProvider extends ServiceProvider
         $router = $this->app->make('router');
         $router->aliasMiddleware('rememberry.cache', CacheResponse::class);
         $router->aliasMiddleware('rememberry.nocache', DoNotCacheResponse::class);
+
+        // Starts new entries for the tables a write changed, for the model query cache. The
+        // `queries.watch_writes` config is read on every statement, so it can be changed at runtime.
+        $this->app->make('events')->listen(QueryExecuted::class, function (QueryExecuted $event): void {
+            $this->app->make(WriteWatcher::class)->handle($event);
+        });
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -52,6 +60,9 @@ class RememberryServiceProvider extends ServiceProvider
         $this->app->bind(ResponseProfile::class, function (Application $app) {
             return $app->make($app['config']->get('rememberry.responses.profile', DefaultResponseProfile::class));
         });
+
+        // The write watcher keeps the tables of an open transaction, so it lives for one request or job.
+        $this->app->scoped(WriteWatcher::class);
 
         // Register the main class to use with the facade
         $this->app->singleton('rememberry', function (Application $app) {

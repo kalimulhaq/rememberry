@@ -29,6 +29,7 @@ $stats = Rememberry::remember('stats.customers', ['status' => 'active'], fn () =
 | Safe keys | The key holds the namespace, a version, the user and a hash of the normalized inputs, so a result is never served to a caller whose inputs or user differ |
 | Invalidation without tags | `bump()` starts new entries for one namespace. The old entries expire by their own windows |
 | Route response cache | A route middleware remembers a whole response, so the controller does not run again for the same request. See [Cache a Route](#cache-a-route) |
+| Model query cache | A trait on an Eloquent model remembers its read queries, and a write to a table starts new entries for every query that reads it. See [Cache a Model Query](#cache-a-model-query) |
 | Kill switch | One config value turns the cache off. Every call then runs its callback |
 
 ### What it supports
@@ -139,6 +140,27 @@ return [
         'hit_header' => null,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Model Query Cache
+    |--------------------------------------------------------------------------
+    | Used by models that use the `Rememberable` or `RememberableByDemand` trait.
+    */
+    'queries' => [
+        // Seconds a query result is served. A query can set its own: ->cached(300).
+        // An entry for the `queries` namespace in `namespaces` above overrides it.
+        'fresh' => 60,
+
+        // A query that returns more rows is run, but its rows are not stored (a small marker is). 0 turns the limit off.
+        'max_rows' => 1000,
+
+        // Table names (as written in a query, without the table prefix) that are never cached.
+        'exclude' => [],
+
+        // When true, every write made through Laravel starts new entries for the tables it changed.
+        'watch_writes' => true,
+    ],
+
 ];
 ```
 
@@ -153,6 +175,8 @@ return [
 > **`namespaces`**: the keys are flat strings, so `stats` and `stats.customers` are two separate entries and never clash.
 
 > **`responses`**: the settings of the route middleware. The block is new in 1.1.0 and every default keeps the callback cache as it was, so existing apps change nothing. See [Cache a Route](#cache-a-route) for what each key does.
+
+> **`queries`**: the settings of the model query cache. The block is new in 1.2.0. Nothing is cached until a model uses one of the traits, so existing apps change nothing. See [Cache a Model Query](#cache-a-model-query) for what each key does.
 
 ---
 
@@ -329,6 +353,120 @@ Set `responses.hit_header` to a header name, for example `X-Rememberry`. Each re
 
 ---
 
+## Cache a Model Query
+
+Add a trait to an Eloquent model and its read queries are remembered. A write to a table starts new entries for every query that reads it, so the next read goes to the database again. It is built on the same engine as `remember()`: a cold query is computed once while other requests wait, `rememberry:clear` starts new entries, and the kill switch turns it off.
+
+Choose the trait for each model:
+
+| Trait | Behavior |
+|-------|----------|
+| `RememberableByDemand` | A query is cached only when you write `->cached()` |
+| `Rememberable` | Every read is cached. Write `->withoutCache()` to skip one |
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use Kalimulhaq\Rememberry\Concerns\RememberableByDemand;
+
+class Post extends Model
+{
+    use RememberableByDemand;
+}
+
+Post::query()->where('published', true)->cached()->get();   // remembered for queries.fresh seconds
+Post::query()->cached(300)->count();                        // fresh for 300 seconds
+Post::query()->cached(shared: false)->get();                // one entry per user
+Post::query()->get();                                       // not cached
+```
+
+```php
+use Kalimulhaq\Rememberry\Concerns\Rememberable;
+
+class Tag extends Model
+{
+    use Rememberable;
+}
+
+Tag::query()->get();                  // remembered
+Tag::query()->withoutCache()->get();  // read from the database
+```
+
+Use one trait on a model, never both: PHP stops with a trait collision when the class loads.
+
+### What Is Cached
+
+`get()`, `first()`, `find()`, `count()`, `sum()` and the other aggregates, `pluck()`, `paginate()` (the page and the count are two entries) and `exists()`. An empty result, `0` and `false` are remembered too. `chunk()`, `each()` and `lazy()` read their pages through `get()`, so each page is cached on its own: use `withoutCache()` in a batch job. `cursor()` streams rows and is never cached.
+
+A result is stored as plain rows, and every hit builds new models from them. An eager load is a query of its own, so it is cached only when the related model asks for it: `Author::query()->cached()->with(['posts' => fn ($query) => $query->cached()])->get()`.
+
+### How a Write Starts New Entries
+
+Rememberry listens to every SQL statement Laravel runs. When one writes to a table, every cached query that reads that table is dropped. It sees model saves and deletes, `DB::table()` writes, raw statements, `upsert`, `insertUsing`, `truncate`, schema changes and a text with several statements.
+
+- Inside a transaction the new entries start **after the commit**, once per table. A rollback changes nothing. Outside a transaction they start at once.
+- A query is tied to **every table it reads**: the `from` table, joins, `joinSub`, `selectSub`, `whereIn` with a query, `whereExists`, `whereHas`, `withCount`, `orderBy` with a query and unions. A write to any of them drops the entry.
+- Many writes to one table in a transaction start new entries once.
+- A write to another table leaves the entry alone.
+
+### Who Gets the Entry
+
+A result is **shared by default**: every user is served the same entry, because the SQL and its bindings already hold what makes the rows differ. Use `->cached(shared: false)` for a query whose result depends on the user in a way the SQL does not show.
+
+The key also holds the connection name, the database, the host, the schema or `search_path`, and the primary of a read/write split, so two tenants on one connection name never share an entry.
+
+### How Long It Is Served
+
+A query result has a fresh time and no stale window. The first match wins:
+
+1. `->cached(300)` on the query,
+2. an entry for the `queries` namespace in `namespaces`, for example `'queries' => ['fresh' => 120]`,
+3. `queries.fresh` (default 60).
+
+### What Always Runs on the Database
+
+These queries run live and are never served from the cache. Most store nothing.
+
+- A query **inside an open transaction**, so it sees its own uncommitted writes.
+- A query with a **lock** (`lockForUpdate()`, `sharedLock()`), with `useWritePdo()`, or run in **pretend** mode.
+- A query that reads a table Rememberry cannot see: a **raw `select`** the builder did not make (`whereRaw('id in (select ...)')`, `selectRaw` with a sub-select), a **raw `from` or join table** (`fromRaw`, `DB::raw('table')`), and a **count condition** on a relation such as `has('posts', '>', 1)`. `whereHas('posts')` is cached.
+- A query that **orders at random** (`inRandomOrder()`).
+- A query with a **binary or non-UTF-8 binding or value**, or a **date object binding** such as a `Carbon` (a date written as text is fine).
+- A result of **more than `queries.max_rows` rows**. A small marker is stored instead, so the next calls do not queue on the lock.
+- A table listed in **`queries.exclude`**, also when it is only joined.
+
+A read that fills the cache always reads the **primary** of a read/write split, so a lagging replica cannot store old rows under a new version.
+
+### Start New Entries Yourself
+
+```php
+use Kalimulhaq\Rememberry\Support\Facades\Rememberry;
+
+Rememberry::bumpTable('posts');            // the default connection
+Rememberry::bumpTable('posts', 'reports'); // another connection
+Rememberry::version('queries');            // the current version token of a namespace
+```
+
+```bash
+php artisan rememberry:clear queries    # every cached query at once
+```
+
+`bumpTable()` takes the table name as written in a query, without the table prefix. Use it after a change Rememberry cannot see.
+
+### Notes
+
+- **Changes outside Laravel are not seen.** A write made by another application, a trigger, `ON DELETE CASCADE`, a stored procedure, a write through a database view, and a data-modifying CTE in PostgreSQL (`with x as (delete ...)`) do not start new entries. The fresh time is how long such a change can stay hidden. Call `bumpTable()` when you know about one.
+- **Only the SQL is in the key.** A result that depends on a session variable, a row-level security policy or a time function inside raw SQL (`now()`) is cached for the fresh time. Put the value in a binding, or run that query with `withoutCache()`.
+- **Two models on one table share an entry** when their SQL and bindings are identical.
+- **Tests.** `RefreshDatabase` and `DatabaseTransactions` run every test inside a transaction, so queries run live there. Test caching with a test that does not use a transaction.
+- **Write-heavy tables.** Each write to a cached table costs one cache write after the commit. Put such a table in `queries.exclude`.
+- **The kill switch.** `REMEMBERRY_ENABLED=false` runs every query live. Writes made while it is off are not seen, so an entry stored before it can be served again for its fresh time after you switch it on.
+- **A failing bump is reported, not thrown.** If the cache store is down when a write finishes, the write succeeds and the error goes to your exception handler. An entry stored before the failure can be served until its fresh time ends.
+- **`watch_writes` set to `false`** stops the listener. Then only the fresh time and `bumpTable()` start new entries.
+- **Packages that replace the base query builder** of a model cannot be combined with these traits.
+- **Tested on SQLite.** The suite runs the model query cache on SQLite with the array, file and database cache stores. The SQL reading is tested on MySQL, PostgreSQL, SQLite and SQL Server statements as text, but it has not been run against a MySQL or PostgreSQL server.
+
+---
+
 ## Detailed Example
 
 A repository method that runs a slow grouped query, and clears it when the data changes.
@@ -378,6 +516,8 @@ With the default windows:
 | `Rememberry::remember($namespace, $parts, $callback, $shared, $fresh, $stale, $cacheNull)` | `mixed` | The cached result of the callback, computed when it is missing or past its windows |
 | `Rememberry::bump($namespace)` | `void` | Start new entries for one namespace |
 | `Rememberry::enabled()` | `bool` | Whether the cache is on |
+| `Rememberry::version($namespace)` | `string` | The current version token of a namespace |
+| `Rememberry::bumpTable($table, $connection)` | `void` | Start new entries for the cached model queries that read one table. `$connection` is optional |
 
 ### Route Cache
 
@@ -388,6 +528,16 @@ With the default windows:
 | `CacheResponse::using($fresh, $namespace, $shared)` | `string` | Builds the `rememberry.cache` middleware string |
 | `Contracts\ResponseProfile` | Contract | `shouldCache($request)` and `shouldStore($request, $response)`. Set your class as `responses.profile` |
 | `rememberry:clear {namespace?}` | Artisan command | Starts new entries for a namespace. Default: `responses.namespace` |
+
+### Model Query Cache
+
+| Name | Kind | Description |
+|------|------|-------------|
+| `Concerns\RememberableByDemand` | Model trait | A query is cached only when it calls `cached()` |
+| `Concerns\Rememberable` | Model trait | Every read is cached unless it calls `withoutCache()` |
+| `->cached($fresh = null, $shared = true)` | Query builder | Remember this query. `$fresh` is the seconds, `$shared` is `false` for one entry per user |
+| `->withoutCache()` | Query builder | Run this query on the database |
+| `rememberry:clear queries` | Artisan command | Starts new entries for every cached query |
 
 ### `remember()` Arguments
 
@@ -438,6 +588,7 @@ class CompanyKeyScope implements KeyScope
 - **Warm key:** the value is read through `Cache::flexible`.
 - **Cold key:** the read and the store run under one lock, so a waiter finds the stored value and the callback runs once. A waiter that times out computes the value itself.
 - **Route cache:** the middleware is the callback of `remember()`. It stores a plain array of the status, the kept headers and the body, never a response object.
+- **Model query cache:** a model trait gives the model a query builder that asks the cache before `runSelect()` and `exists()`. The key holds the connection identity, the SQL, the bindings and the version of every table the query reads. A listener on every executed statement starts a new version for each table a write changed, after the commit.
 - **Stale value:** `Cache::flexible` serves it and refreshes it after the response in an HTTP request. In a console command or a queue job the refresh runs at once.
 
 ### Limits
@@ -448,6 +599,7 @@ class CompanyKeyScope implements KeyScope
 - **The stale refresh uses `defer`.** It runs after the response, so a refresh that fails does not reach the caller.
 - **Route responses have no stale window.** Only the fresh seconds apply, so no refresh runs after a route's response.
 - **The route cache is tested on the array, file and SQLite database stores.** MySQL and PostgreSQL cache stores are not run by the test suite.
+- **The model query cache has no stale window.** Only the fresh seconds apply. See the notes in [Cache a Model Query](#cache-a-model-query) for the changes it cannot see.
 
 ---
 
