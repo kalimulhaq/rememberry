@@ -1,0 +1,110 @@
+<?php
+
+use Kalimulhaq\Rememberry\Support\AuthKeyScope;
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Rememberry Switch
+    |--------------------------------------------------------------------------
+    |
+    | Turns the cache off for the whole app. When it is off, every call runs its
+    | callback and nothing is stored. Set REMEMBERRY_ENABLED=false to switch it
+    | off without a code change.
+    |
+     */
+    'enabled' => env('REMEMBERRY_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cache Store
+    |--------------------------------------------------------------------------
+    |
+    | The name of the cache store from config/cache.php. Leave it null to use the
+    | default store. The store must keep values for the whole stale window, and
+    | should support atomic locks (array, file, database, memcached and redis do).
+    |
+     */
+    'store' => env('REMEMBERRY_STORE'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Key Prefix
+    |--------------------------------------------------------------------------
+    |
+    | The first segment of every key and lock name this package writes.
+    |
+     */
+    'prefix' => 'rememberry',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default Windows
+    |--------------------------------------------------------------------------
+    |
+    | `fresh`: seconds a value is served as is.
+    | `stale`: seconds after that when the old value is still served while one
+    | refresh runs after the response. After both windows the value is gone and
+    | the next call computes it again.
+    |
+     */
+    'fresh' => 60,
+
+    'stale' => 60,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Single Computation Lock
+    |--------------------------------------------------------------------------
+    |
+    | When there is no value yet, one call computes it and the others wait.
+    | `hold`: seconds before the lock frees itself if its request dies.
+    | `wait`: seconds a waiting call waits before it computes the value itself.
+    |
+     */
+    'lock' => [
+        'hold' => 60,
+        'wait' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cache Null Results
+    |--------------------------------------------------------------------------
+    |
+    | The cache store treats a null value as "nothing cached", so by default a
+    | callback that returns null runs on every call. Set this to true to store
+    | the result in a small wrapper so null is remembered too. A single call can
+    | override this with its `cacheNull` argument.
+    |
+     */
+    'cache_null' => false,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Key Scope
+    |--------------------------------------------------------------------------
+    |
+    | A class that implements Kalimulhaq\Rememberry\Contracts\KeyScope. It adds
+    | the "who is asking" part to every key, so one caller never gets another
+    | caller's result. The default adds the id of the authenticated user of the
+    | default guard, and nothing for a call marked as shared. Bind your own class
+    | to add more, for example the company.
+    |
+     */
+    'scope' => AuthKeyScope::class,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Namespaces
+    |--------------------------------------------------------------------------
+    |
+    | One optional entry per cached call site, keyed by its exact namespace
+    | string, for example 'stats.customers'. An entry can override `fresh` and
+    | `stale`. A namespace with no entry uses the defaults above.
+    |
+     */
+    'namespaces' => [
+        // 'stats.customers' => ['fresh' => 60, 'stale' => 60],
+    ],
+];
