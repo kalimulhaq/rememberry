@@ -2,7 +2,7 @@
 
 All notable changes to `rememberry` will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] — 2026-12-24
 
 ### Added
 - A model query cache. A model that uses the `Rememberable` trait has every read remembered, and one that uses `RememberableByDemand` has a query remembered when it calls `->cached()`. `->withoutCache()` runs a query on the database. `->cached(300)` sets the seconds and `->cached(shared: false)` keeps one entry per user (#4).
