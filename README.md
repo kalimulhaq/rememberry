@@ -111,7 +111,7 @@ return [
 
 > **`store`** (default `null`): use a dedicated store when you want the cache on its own server or database. The store must keep values for the whole stale window.
 
-> **`cache_null`** (default `false`): a cache store treats `null` as "nothing cached", so by default a callback that returns `null` runs on every call. Set it to `true` to remember `null` as well. A single call can override the config with its `cacheNull` argument.
+> **`cache_null`** (default `false`): a cache store treats `null` as "nothing cached", so by default a callback that returns `null` runs on every call. Set it to `true` to remember `null` as well. A single call can override the config with its `cacheNull` argument. The mode is part of the key, so changing it starts new entries and never reads the old ones.
 
 > **`scope`**: the default adds the default guard and the id of its authenticated user. See [Who Is Asking](#who-is-asking) to add more, such as the company.
 
@@ -172,7 +172,7 @@ class CustomerRepository
     {
         return Rememberry::remember('stats.customers', $filters, function () use ($filters) {
             return Customer::query()
-                ->filter($filters)
+                ->when($filters['region'] ?? null, fn ($query, $region) => $query->where('region', $region))
                 ->selectRaw('status, count(*) as total')
                 ->groupBy('status')
                 ->get()

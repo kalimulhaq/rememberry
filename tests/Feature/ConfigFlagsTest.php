@@ -182,6 +182,45 @@ class ConfigFlagsTest extends TestCase
         }
     }
 
+    public function test_entries_written_with_null_caching_off_are_not_read_with_it_on(): void
+    {
+        $calls = 0;
+
+        $first = Rememberry::remember('lookup', ['a' => 1], $this->counter($calls, 'abc'), cacheNull: false);
+        $second = Rememberry::remember('lookup', ['a' => 1], $this->counter($calls, 'abc'), cacheNull: true);
+
+        $this->assertSame('abc', $first);
+        $this->assertSame('abc', $second);
+        $this->assertSame(2, $calls, 'the other mode starts its own entry');
+    }
+
+    public function test_entries_written_with_null_caching_on_are_not_read_with_it_off(): void
+    {
+        $calls = 0;
+
+        $first = Rememberry::remember('lookup', ['a' => 1], $this->counter($calls, 'abc'), cacheNull: true);
+        $second = Rememberry::remember('lookup', ['a' => 1], $this->counter($calls, 'abc'), cacheNull: false);
+
+        $this->assertSame('abc', $first);
+        $this->assertSame('abc', $second, 'the wrapper is never returned');
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_changing_the_null_caching_config_keeps_every_result_as_it_was_returned(): void
+    {
+        $calls = 0;
+
+        $before = Rememberry::remember('lookup', [], $this->counter($calls, ['a' => 1]));
+        config()->set('rememberry.cache_null', true);
+        $after = Rememberry::remember('lookup', [], $this->counter($calls, ['a' => 1]));
+        $again = Rememberry::remember('lookup', [], $this->counter($calls, ['a' => 1]));
+
+        $this->assertSame(['a' => 1], $before);
+        $this->assertSame(['a' => 1], $after);
+        $this->assertSame(['a' => 1], $again);
+        $this->assertSame(2, $calls, 'one entry per mode, each served from the cache after its first call');
+    }
+
     // ── windows ──────────────────────────────────────────────────────────────
 
     public function test_default_windows_apply_when_nothing_is_set(): void

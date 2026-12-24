@@ -2,6 +2,7 @@
 
 namespace Kalimulhaq\Rememberry\Tests\Feature;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Sleep;
 use Kalimulhaq\Rememberry\Support\Facades\Rememberry;
@@ -107,6 +108,37 @@ class ColdKeyLockTest extends TestCase
         try {
             Rememberry::remember('stats.customers', [], fn () => throw new RuntimeException('boom'));
         } catch (RuntimeException) {
+        }
+
+        $lock = $this->store->lock($this->store->lockNames[0], 5);
+
+        $this->assertTrue($lock->get());
+    }
+
+    public function test_a_lock_timeout_thrown_by_the_callback_is_not_taken_for_the_waiting_timeout(): void
+    {
+        $calls = 0;
+
+        try {
+            Rememberry::remember('stats.customers', [], function () use (&$calls) {
+                $calls++;
+
+                throw new LockTimeoutException('the callback own lock timed out');
+            });
+
+            $this->fail('the exception of the callback must come out');
+        } catch (LockTimeoutException $e) {
+            $this->assertSame('the callback own lock timed out', $e->getMessage());
+        }
+
+        $this->assertSame(1, $calls, 'the callback ran once, not again without the lock');
+    }
+
+    public function test_lock_is_released_when_the_callback_throws_a_lock_timeout(): void
+    {
+        try {
+            Rememberry::remember('stats.customers', [], fn () => throw new LockTimeoutException);
+        } catch (LockTimeoutException) {
         }
 
         $lock = $this->store->lock($this->store->lockNames[0], 5);

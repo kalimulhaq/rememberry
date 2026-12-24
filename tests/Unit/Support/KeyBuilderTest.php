@@ -82,6 +82,16 @@ class KeyBuilderTest extends TestCase
         $this->assertFalse($this->scope->asked);
     }
 
+    public function test_null_caching_gives_a_different_key_of_the_same_shape(): void
+    {
+        $off = $this->builder()->make('stats.customers', ['a' => 1], cacheNull: false);
+        $on = $this->builder()->make('stats.customers', ['a' => 1], cacheNull: true);
+
+        $this->assertNotSame($off, $on);
+        $this->assertMatchesRegularExpression('/^rememberry:stats\.customers:v.+:u7:[0-9a-f]{64}$/', $on);
+        $this->assertSame($off, $this->key(['a' => 1]), 'null caching is off by default');
+    }
+
     // ── equal and different inputs ───────────────────────────────────────────
 
     public function test_same_parts_give_the_same_key(): void

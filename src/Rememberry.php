@@ -70,14 +70,16 @@ class Rememberry
             return $callback();
         }
 
+        $cacheNull ??= (bool) $this->config->get('rememberry.cache_null', false);
+
         $cache = $this->repository();
-        $key = $this->keys($cache)->make($namespace, $parts, $shared);
+        $key = $this->keys($cache)->make($namespace, $parts, $shared, $cacheNull);
 
         $fresh = max(0, $fresh ?? $this->window($namespace, 'fresh'));
         $stale = max(0, $stale ?? $this->window($namespace, 'stale'));
         $windows = [$fresh, $fresh + $stale];
 
-        if ($cacheNull ?? (bool) $this->config->get('rememberry.cache_null', false)) {
+        if ($cacheNull) {
             // The wrapper is never null, so the store keeps it. Unwrap after the read.
             $wrapped = $this->read($cache, $key, $windows, fn () => ['value' => $callback()]);
 
@@ -114,13 +116,18 @@ class Rememberry
             (int) $this->config->get('rememberry.lock.hold', 60),
         );
 
+        // Only the wait for the lock is caught. A LockTimeoutException thrown by the callback itself
+        // (for example from its own lock) is the caller's error and must come out as it is.
         try {
-            return $lock->block(
-                (int) $this->config->get('rememberry.lock.wait', 15),
-                fn () => $cache->flexible($key, $windows, $callback),
-            );
+            $lock->block((int) $this->config->get('rememberry.lock.wait', 15));
         } catch (LockTimeoutException) {
             return $cache->flexible($key, $windows, $callback);
+        }
+
+        try {
+            return $cache->flexible($key, $windows, $callback);
+        } finally {
+            $lock->release();
         }
     }
 

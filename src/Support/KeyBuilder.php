@@ -26,15 +26,20 @@ class KeyBuilder
     /**
      * @param  array<int|string, mixed>  $parts  Every input that changes the result.
      * @param  bool  $shared  True only when the result cannot depend on who is asking.
+     * @param  bool  $cacheNull  True when a null result is stored in a wrapper. A wrapped entry and a plain entry
+     *                           have different shapes, so the mode is part of the key and one never reads the other.
      */
-    public function make(string $namespace, array $parts, bool $shared = false): string
+    public function make(string $namespace, array $parts, bool $shared = false, bool $cacheNull = false): string
     {
+        // The marker cannot start a JSON text, so no set of parts gives a key of the other mode.
+        $hashed = ($cacheNull ? 'null-cached:' : '').json_encode($this->normalize($parts), JSON_THROW_ON_ERROR);
+
         $segments = [
             $this->prefix,
             $namespace,
             'v'.$this->versions->get($namespace),
             ...$this->scope->parts($shared),
-            hash('sha256', json_encode($this->normalize($parts), JSON_THROW_ON_ERROR)),
+            hash('sha256', $hashed),
         ];
 
         return implode(':', $segments);
